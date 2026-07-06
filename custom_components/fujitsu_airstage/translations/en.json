@@ -3,7 +3,8 @@
     "step": {
       "init": {
         "data": {
-          "conf_turn_on_before_set_temp": "Turn on device before setting temperature"
+          "conf_turn_on_before_set_temp": "Turn on device before setting temperature",
+          "conf_optimistic": "Optimistic mode (update the UI instantly, before the device confirms)"
         }
       }
     }
@@ -35,7 +36,8 @@
           "device_id": "Device ID",
           "ip_address": "IP address",
           "conf_use_https": "Use HTTPS to connect to device",
-          "conf_turn_on_before_set_temp": "Turn on device before setting temperature"
+          "conf_turn_on_before_set_temp": "Turn on device before setting temperature",
+          "conf_optimistic": "Optimistic mode (update the UI instantly, before the device confirms)"
         }
       },
       "reconfigure": {

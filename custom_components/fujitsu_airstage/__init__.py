@@ -28,6 +28,7 @@ from .const import (
     AIRSTAGE_RETRY,
     AIRSTAGE_SYNC_INTERVAL,
     AIRSTAGE_SYNC_LOCAL_INTERVAL,
+    CONF_OPTIMISTIC,
     CONF_USE_HTTPS,
     DOMAIN,
 )
@@ -84,7 +85,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         await coordinator.async_config_entry_first_refresh()
 
-        hass.data[DOMAIN][entry.entry_id] = AirstageData(coordinator, apiCloud)
+        hass.data[DOMAIN][entry.entry_id] = AirstageData(
+            coordinator,
+            apiCloud,
+            optimistic=entry.options.get(CONF_OPTIMISTIC, True),
+        )
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     if CONF_DEVICE_ID in entry.data:
@@ -131,7 +136,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         await coordinator.async_config_entry_first_refresh()
 
-        hass.data[DOMAIN][entry.entry_id] = AirstageData(coordinator, apiLocal)
+        hass.data[DOMAIN][entry.entry_id] = AirstageData(
+            coordinator,
+            apiLocal,
+            optimistic=entry.options.get(CONF_OPTIMISTIC, True),
+        )
 
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

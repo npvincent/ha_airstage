@@ -14,3 +14,4 @@ class AirstageData:
 
     coordinator: DataUpdateCoordinator
     api: airstage_api.AirstageApi
+    optimistic: bool = True

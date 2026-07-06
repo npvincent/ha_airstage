@@ -165,10 +165,23 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
         self._turn_on_before_set_temp = config_entry.options.get(
             CONF_TURN_ON_BEFORE_SET_TEMP, False
         )
+        self._reconcilers = {
+            "hvac_mode": self._device_hvac_mode,
+            "fan_mode": self._device_fan_mode,
+            "swing_mode": self._device_swing_mode,
+            "preset_mode": self._device_preset_mode,
+            "target_temperature": self._device_target_temperature,
+        }
 
     @property
     def target_temperature(self) -> float | None:
         """Return the current target temperature."""
+        return self._optimistic_or(
+            "target_temperature", self._device_target_temperature()
+        )
+
+    def _device_target_temperature(self) -> float | None:
+        """Return the target temperature reported by the device."""
         target_temp = self._ac.get_target_temperature()
         if (
             self.hvac_mode == HVACMode.FAN_ONLY
@@ -190,19 +203,41 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature."""
-        if self._turn_on_before_set_temp and self.hvac_mode == HVACMode.OFF:
-            await self.async_turn_on()
-
         new_hvac_mode = kwargs.get(ATTR_HVAC_MODE)
+        temperature = kwargs.get(ATTR_TEMPERATURE)
 
-        if new_hvac_mode is not None and new_hvac_mode != self.hvac_mode:
-            # TODO: come up with multi-set option through pyairstage
-            await self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[new_hvac_mode])
-            await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        # Capture the decisions up front, before optimistic values shift the
+        # value returned by self.hvac_mode.
+        current_mode = self.hvac_mode
+        turn_on_first = self._turn_on_before_set_temp and current_mode == HVACMode.OFF
+        change_mode = new_hvac_mode is not None and new_hvac_mode != current_mode
+        effective_mode = new_hvac_mode if new_hvac_mode is not None else current_mode
+        set_temp = effective_mode != HVACMode.FAN_ONLY and temperature is not None
 
-        if self.hvac_mode != HVACMode.FAN_ONLY:
-            await self._ac.set_target_temperature(kwargs.get(ATTR_TEMPERATURE))
-            await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        optimistic: dict[str, Any] = {}
+        if change_mode:
+            optimistic["hvac_mode"] = new_hvac_mode
+        if set_temp:
+            optimistic["target_temperature"] = temperature
+
+        async def action() -> None:
+            did_change = False
+            if turn_on_first:
+                await self._ac.turn_on()
+                did_change = True
+            if change_mode:
+                # TODO: come up with multi-set option through pyairstage
+                await self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[new_hvac_mode])
+                did_change = True
+            if set_temp:
+                if did_change:
+                    # Let the device report its new mode (and the valid
+                    # temperature range for it) before setting the target,
+                    # which pyairstage validates against the current mode.
+                    await self.coordinator.async_refresh()
+                await self._ac.set_target_temperature(temperature)
+
+        await self._optimistic_write(optimistic, action)
 
     @property
     def current_temperature(self) -> float | None:
@@ -212,6 +247,10 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
     @property
     def hvac_mode(self) -> HVACMode | None:
         """Return the current HVAC modes."""
+        return self._optimistic_or("hvac_mode", self._device_hvac_mode())
+
+    def _device_hvac_mode(self) -> HVACMode | None:
+        """Return the HVAC mode reported by the device."""
         om = self._ac.get_operating_mode()
         if om:
             return FUJITSU_TO_HA_STATE[om]
@@ -220,6 +259,10 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
     @property
     def fan_mode(self) -> str | None:
         """Return the current fan modes."""
+        return self._optimistic_or("fan_mode", self._device_fan_mode())
+
+    def _device_fan_mode(self) -> str | None:
+        """Return the fan mode reported by the device."""
         return FUJITSU_FAN_TO_HA[self._ac.get_fan_speed()]
 
     @property
@@ -228,7 +271,10 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
 
         Requires ClimateEntityFeature.SWING_MODE.
         """
+        return self._optimistic_or("swing_mode", self._device_swing_mode())
 
+    def _device_swing_mode(self) -> str | None:
+        """Return the swing mode reported by the device."""
         try:
             if self._ac.get_vertical_swing() != None:
                 if self._ac.get_vertical_swing() == constants.BooleanDescriptors.ON:
@@ -261,7 +307,10 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
     @property
     def preset_mode(self) -> str | None:
         """Return the current preset mode."""
+        return self._optimistic_or("preset_mode", self._device_preset_mode())
 
+    def _device_preset_mode(self) -> str | None:
+        """Return the preset mode reported by the device."""
         if self._ac.get_minimum_heat() != None:
             if self._ac.get_minimum_heat() == constants.BooleanDescriptors.ON:
                 return MINIMUM_HEAT
@@ -284,43 +333,57 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
 
     async def async_turn_on(self) -> None:
         """Set the HVAC State to on."""
-        await self._ac.turn_on()
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        # The resulting operation mode is whatever the device last used, which
+        # we cannot predict, so there is no reliable optimistic value here.
+        await self._optimistic_write({}, self._ac.turn_on)
 
     async def async_turn_off(self) -> None:
         """Set the HVAC State to off."""
-        await self._ac.turn_off()
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write({"hvac_mode": HVACMode.OFF}, self._ac.turn_off)
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Set the HVAC Mode and State."""
-        if hvac_mode == HVACMode.OFF:
-            await self._ac.turn_off()
-        else:
-            _LOGGER.debug(self._ac.get_device_on_off_state())
-            if self._ac.get_device_on_off_state() == constants.BooleanDescriptors.OFF:
-                await self._ac.turn_on()
-            await self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[hvac_mode])
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+
+        async def action() -> None:
+            if hvac_mode == HVACMode.OFF:
+                await self._ac.turn_off()
+            else:
+                _LOGGER.debug(self._ac.get_device_on_off_state())
+                if (
+                    self._ac.get_device_on_off_state()
+                    == constants.BooleanDescriptors.OFF
+                ):
+                    await self._ac.turn_on()
+                await self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[hvac_mode])
+
+        await self._optimistic_write({"hvac_mode": hvac_mode}, action)
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set the Fan Mode."""
-        await self._ac.set_fan_speed(HA_FAN_TO_FUJITSU[fan_mode])
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"fan_mode": fan_mode},
+            lambda: self._ac.set_fan_speed(HA_FAN_TO_FUJITSU[fan_mode]),
+        )
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:
-        if swing_mode == VERTICAL_SWING:
-            await self._ac.set_vertical_swing(constants.BooleanProperty.ON)
-        else:
-            await self._ac.set_vertical_direction(ha_swing_to_fujitsu(swing_mode))
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        async def action() -> None:
+            if swing_mode == VERTICAL_SWING:
+                await self._ac.set_vertical_swing(constants.BooleanProperty.ON)
+            else:
+                await self._ac.set_vertical_direction(ha_swing_to_fujitsu(swing_mode))
+
+        await self._optimistic_write({"swing_mode": swing_mode}, action)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
-        if preset_mode == MINIMUM_HEAT:
-            await self._ac.set_minimum_heat(constants.BooleanProperty.ON)
-        else:
-            await self._ac.set_minimum_heat(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()
+        mode = (
+            constants.BooleanProperty.ON
+            if preset_mode == MINIMUM_HEAT
+            else constants.BooleanProperty.OFF
+        )
+        await self._optimistic_write(
+            {"preset_mode": preset_mode},
+            lambda: self._ac.set_minimum_heat(mode),
+        )
 
     @property
     def supported_features(self) -> ClimateEntityFeature:

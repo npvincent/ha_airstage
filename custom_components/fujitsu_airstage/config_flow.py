@@ -25,6 +25,7 @@ from .const import (
     AIRSTAGE_LOCAL_RETRY,
     AIRSTAGE_RETRY,
     CONF_LOCAL,
+    CONF_OPTIMISTIC,
     CONF_SELECT_POLLING,
     CONF_TURN_ON_BEFORE_SET_TEMP,
     CONF_USE_HTTPS,
@@ -50,6 +51,7 @@ CLOUD_DATA_SCHEMA = {
 
 OPTIONS_SCHEMA = {
     vol.Optional(CONF_TURN_ON_BEFORE_SET_TEMP, default=False): bool,
+    vol.Optional(CONF_OPTIMISTIC, default=True): bool,
 }
 
 
@@ -67,8 +69,11 @@ class OptionsFlow(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            # Title is not surfaced for options entries; use the existing entry
+            # title so this works for both local and cloud entries (cloud
+            # entries have no CONF_DEVICE_ID).
             return self.async_create_entry(
-                title=f"{CONF_LOCAL} - {self.config_entry.data[CONF_DEVICE_ID]}",
+                title=self.config_entry.title,
                 data=user_input,
             )
 

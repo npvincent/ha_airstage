@@ -60,21 +60,30 @@ class AirstageEcoSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage eco mode control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-eco"
+        self._reconcilers = {"eco": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the eco mode status."""
+        return self._optimistic_or("eco", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the eco mode status reported by the device."""
         return self._ac.get_economy_mode() == constants.BooleanDescriptors.ON
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn eco mode on."""
-        await self._ac.set_economy_mode(constants.BooleanProperty.ON)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"eco": True},
+            lambda: self._ac.set_economy_mode(constants.BooleanProperty.ON),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn eco mode off."""
-        await self._ac.set_economy_mode(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"eco": False},
+            lambda: self._ac.set_economy_mode(constants.BooleanProperty.OFF),
+        )
 
 
 class AirstagePowerfulSwitch(AirstageAcEntity, SwitchEntity):
@@ -88,21 +97,30 @@ class AirstagePowerfulSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage powerful control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-powerful"
+        self._reconcilers = {"powerful": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the powerful status."""
+        return self._optimistic_or("powerful", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the powerful status reported by the device."""
         return self._ac.get_powerful_mode() == constants.BooleanDescriptors.ON
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn powerful on."""
-        await self._ac.set_powerful_mode(constants.BooleanProperty.ON)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"powerful": True},
+            lambda: self._ac.set_powerful_mode(constants.BooleanProperty.ON),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn powerful off."""
-        await self._ac.set_powerful_mode(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"powerful": False},
+            lambda: self._ac.set_powerful_mode(constants.BooleanProperty.OFF),
+        )
 
 
 class AirstageOutdoorLowNoiseSwitch(AirstageAcEntity, SwitchEntity):
@@ -116,21 +134,30 @@ class AirstageOutdoorLowNoiseSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage outdoor unit low noise" control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-low-noise"
+        self._reconcilers = {"low_noise": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the outdoor unit low noise" status."""
+        return self._optimistic_or("low_noise", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the outdoor unit low noise status reported by the device."""
         return self._ac.get_outdoor_low_noise() == constants.BooleanDescriptors.ON
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn outdoor unit low noise" on."""
-        await self._ac.set_outdoor_low_noise(constants.BooleanProperty.ON)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"low_noise": True},
+            lambda: self._ac.set_outdoor_low_noise(constants.BooleanProperty.ON),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn outdoor unit low noise" off."""
-        await self._ac.set_outdoor_low_noise(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"low_noise": False},
+            lambda: self._ac.set_outdoor_low_noise(constants.BooleanProperty.OFF),
+        )
 
 
 class AirstageEnergySaveFanSwitch(AirstageAcEntity, SwitchEntity):
@@ -144,21 +171,30 @@ class AirstageEnergySaveFanSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage energy saving fan control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-energy-save"
+        self._reconcilers = {"energy_save": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the energy saving fan status."""
+        return self._optimistic_or("energy_save", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the energy saving fan status reported by the device."""
         return self._ac.get_energy_save_fan() == constants.BooleanDescriptors.ON
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn energy saving fan on."""
-        await self._ac.set_energy_save_fan(constants.BooleanProperty.ON)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"energy_save": True},
+            lambda: self._ac.set_energy_save_fan(constants.BooleanProperty.ON),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn energy saving fan off."""
-        await self._ac.set_energy_save_fan(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"energy_save": False},
+            lambda: self._ac.set_energy_save_fan(constants.BooleanProperty.OFF),
+        )
 
 
 class AirstageQuietFanSwitch(AirstageAcEntity, SwitchEntity):
@@ -172,21 +208,30 @@ class AirstageQuietFanSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage quiet fan control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-quiet"
+        self._reconcilers = {"quiet": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the quiet fan status."""
+        return self._optimistic_or("quiet", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the quiet fan status reported by the device."""
         return self._ac.get_fan_speed() == constants.FanSpeedDescriptors.QUIET
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn quiet fan on."""
-        await self._ac.set_fan_speed(constants.FanSpeed.QUIET)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"quiet": True},
+            lambda: self._ac.set_fan_speed(constants.FanSpeed.QUIET),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn quiet fan off."""
-        await self._ac.set_fan_speed(constants.FanSpeed.AUTO)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write(
+            {"quiet": False},
+            lambda: self._ac.set_fan_speed(constants.FanSpeed.AUTO),
+        )
 
 
 class AirstageIndoorLedSwitch(AirstageAcEntity, SwitchEntity):
@@ -199,10 +244,15 @@ class AirstageIndoorLedSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage energy saving fan control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-indoor-led"
+        self._reconcilers = {"led": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
-        """Return the energy saving fan status."""
+        """Return the indoor LED status."""
+        return self._optimistic_or("led", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the indoor LED status reported by the device."""
         return self._ac.get_indoor_led() == constants.BooleanDescriptors.ON
 
     @property
@@ -213,14 +263,18 @@ class AirstageIndoorLedSwitch(AirstageAcEntity, SwitchEntity):
         return "mdi:led-variant-off"
 
     async def async_turn_on(self, **kwargs: Any) -> None:
-        """Turn energy saving fan on."""
-        await self._ac.set_indoor_led(constants.BooleanProperty.ON)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        """Turn indoor LED on."""
+        await self._optimistic_write(
+            {"led": True},
+            lambda: self._ac.set_indoor_led(constants.BooleanProperty.ON),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
-        """Turn energy saving fan off."""
-        await self._ac.set_indoor_led(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        """Turn indoor LED off."""
+        await self._optimistic_write(
+            {"led": False},
+            lambda: self._ac.set_indoor_led(constants.BooleanProperty.OFF),
+        )
 
 
 class AirstagePowerSwitch(AirstageAcEntity, SwitchEntity):
@@ -233,10 +287,15 @@ class AirstagePowerSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize an Airstage power control."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-power"
+        self._reconcilers = {"power": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the power status."""
+        return self._optimistic_or("power", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the power status reported by the device."""
         return self._ac.get_device_on_off_state() == constants.BooleanDescriptors.ON
 
     @property
@@ -248,13 +307,11 @@ class AirstagePowerSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn power on."""
-        await self._ac.turn_on()
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write({"power": True}, self._ac.turn_on)
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn power off."""
-        await self._ac.turn_off()
-        await self.instance.coordinator.async_refresh()  # TODO: see if we can update entity
+        await self._optimistic_write({"power": False}, self._ac.turn_off)
 
 
 class AirstageHumanDetectionAutoSaveSwitch(AirstageAcEntity, SwitchEntity):
@@ -268,18 +325,27 @@ class AirstageHumanDetectionAutoSaveSwitch(AirstageAcEntity, SwitchEntity):
         """Initialize Airstage Human Detection Auto Save switch."""
         super().__init__(instance, ac_key)
         self._attr_unique_id += "-human-auto-save"
+        self._reconcilers = {"human": self._device_is_on}
 
     @property
     def is_on(self) -> bool:
         """Return the Human Detection Auto Save status."""
+        return self._optimistic_or("human", self._device_is_on())
+
+    def _device_is_on(self) -> bool:
+        """Return the Human Detection Auto Save status reported by the device."""
         return self._ac.get_hmn_detection_auto_save() == constants.BooleanDescriptors.ON
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn Human Detection Auto Save on."""
-        await self._ac.set_hmn_detection_auto_save(constants.BooleanProperty.ON)
-        await self.instance.coordinator.async_refresh()
+        await self._optimistic_write(
+            {"human": True},
+            lambda: self._ac.set_hmn_detection_auto_save(constants.BooleanProperty.ON),
+        )
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn Human Detection Auto Save off."""
-        await self._ac.set_hmn_detection_auto_save(constants.BooleanProperty.OFF)
-        await self.instance.coordinator.async_refresh()
+        await self._optimistic_write(
+            {"human": False},
+            lambda: self._ac.set_hmn_detection_auto_save(constants.BooleanProperty.OFF),
+        )
