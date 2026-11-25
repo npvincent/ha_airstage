@@ -94,11 +94,11 @@ class AirstageEcoSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn eco mode on."""
-        await self._ac.set_economy_mode(True)
+        await self._async_call(self._ac.set_economy_mode(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn eco mode off."""
-        await self._ac.set_economy_mode(False)
+        await self._async_call(self._ac.set_economy_mode(False))
 
 
 class AirstagePowerfulSwitch(AirstageAcEntity, SwitchEntity):
@@ -120,11 +120,11 @@ class AirstagePowerfulSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn powerful on."""
-        await self._ac.set_powerful_mode(True)
+        await self._async_call(self._ac.set_powerful_mode(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn powerful off."""
-        await self._ac.set_powerful_mode(False)
+        await self._async_call(self._ac.set_powerful_mode(False))
 
 
 class AirstageOutdoorLowNoiseSwitch(AirstageAcEntity, SwitchEntity):
@@ -146,11 +146,11 @@ class AirstageOutdoorLowNoiseSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn outdoor unit low noise" on."""
-        await self._ac.set_outdoor_low_noise(True)
+        await self._async_call(self._ac.set_outdoor_low_noise(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn outdoor unit low noise" off."""
-        await self._ac.set_outdoor_low_noise(False)
+        await self._async_call(self._ac.set_outdoor_low_noise(False))
 
 
 class AirstageEnergySaveFanSwitch(AirstageAcEntity, SwitchEntity):
@@ -172,11 +172,11 @@ class AirstageEnergySaveFanSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn energy saving fan on."""
-        await self._ac.set_energy_save_fan(True)
+        await self._async_call(self._ac.set_energy_save_fan(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn energy saving fan off."""
-        await self._ac.set_energy_save_fan(False)
+        await self._async_call(self._ac.set_energy_save_fan(False))
 
 
 class AirstageQuietFanSwitch(AirstageAcEntity, SwitchEntity):
@@ -198,11 +198,11 @@ class AirstageQuietFanSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn quiet fan on."""
-        await self._ac.set_fan_speed(FanSpeed.QUIET)
+        await self._async_call(self._ac.set_fan_speed(FanSpeed.QUIET))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn quiet fan off."""
-        await self._ac.set_fan_speed(FanSpeed.AUTO)
+        await self._async_call(self._ac.set_fan_speed(FanSpeed.AUTO))
 
 
 class AirstageIndoorLedSwitch(AirstageAcEntity, SwitchEntity):
@@ -230,11 +230,11 @@ class AirstageIndoorLedSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn energy saving fan on."""
-        await self._ac.set_indoor_led(True)
+        await self._async_call(self._ac.set_indoor_led(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn energy saving fan off."""
-        await self._ac.set_indoor_led(False)
+        await self._async_call(self._ac.set_indoor_led(False))
 
 
 class AirstagePowerSwitch(AirstageAcEntity, SwitchEntity):
@@ -263,11 +263,11 @@ class AirstagePowerSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn power on."""
-        await self._ac.turn_on()
+        await self._async_call(self._ac.turn_on())
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn power off."""
-        await self._ac.turn_off()
+        await self._async_call(self._ac.turn_off())
 
 
 class AirstageHumanDetectionAutoSaveSwitch(AirstageAcEntity, SwitchEntity):
@@ -289,8 +289,8 @@ class AirstageHumanDetectionAutoSaveSwitch(AirstageAcEntity, SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn Human Detection Auto Save on."""
-        await self._ac.set_hmn_detection_auto_save(True)
+        await self._async_call(self._ac.set_hmn_detection_auto_save(True))
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn Human Detection Auto Save off."""
-        await self._ac.set_hmn_detection_auto_save(False)
+        await self._async_call(self._ac.set_hmn_detection_auto_save(False))

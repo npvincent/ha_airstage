@@ -6,6 +6,9 @@ AIRSTAGE_LOCAL_TIMEOUT_SECONDS = 20
 AIRSTAGE_RETRY = 10
 AIRSTAGE_SYNC_INTERVAL = 120
 AIRSTAGE_SYNC_LOCAL_INTERVAL = 10
+# How long an optimistically applied value overrides polled data while
+# waiting for the device to report it.
+AIRSTAGE_OPTIMISTIC_TTL_SECONDS = 60
 
 
 VERTICAL_SWING = "Vertical Swing"

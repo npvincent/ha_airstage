@@ -25,6 +25,7 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from pyairstage import constants
 
@@ -222,10 +223,14 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
 
         if new_hvac_mode is not None and new_hvac_mode != self.hvac_mode:
             # TODO: come up with multi-set option through pyairstage
-            await self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[new_hvac_mode])
+            await self._async_call(
+                self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[new_hvac_mode])
+            )
 
         if self.hvac_mode != HVACMode.FAN_ONLY:
-            await self._ac.set_target_temperature(kwargs.get(ATTR_TEMPERATURE))
+            await self._async_call(
+                self._ac.set_target_temperature(kwargs.get(ATTR_TEMPERATURE))
+            )
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -312,36 +317,38 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
 
     async def async_turn_on(self) -> None:
         """Set the HVAC State to on."""
-        await self._ac.turn_on()
+        await self._async_call(self._ac.turn_on())
 
     async def async_turn_off(self) -> None:
         """Set the HVAC State to off."""
-        await self._ac.turn_off()
+        await self._async_call(self._ac.turn_off())
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Set the HVAC Mode and State."""
         if hvac_mode == HVACMode.OFF:
-            await self._ac.turn_off()
+            await self._async_call(self._ac.turn_off())
         else:
             _LOGGER.debug(self._ac.get_device_on_off_state())
             if not self._ac.get_device_on_off_state():
-                await self._ac.turn_on()
-            await self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[hvac_mode])
-        # modes impact other parameters, so this warrants a refresh
-        await self.instance.coordinator.async_refresh()
+                await self._async_call(self._ac.turn_on())
+            await self._async_call(
+                self._ac.set_operation_mode(HA_STATE_TO_FUJITSU[hvac_mode])
+            )
+        # modes impact other parameters, so this warrants a refresh (non-blocking)
+        await self.instance.coordinator.async_request_refresh()
 
     async def async_set_fan_mode(self, fan_mode: str) -> None:
         """Set the Fan Mode."""
-        await self._ac.set_fan_speed(HA_FAN_TO_FUJITSU[fan_mode])
+        await self._async_call(self._ac.set_fan_speed(HA_FAN_TO_FUJITSU[fan_mode]))
 
     async def async_set_swing_mode(self, swing_mode: str) -> None:
         if swing_mode == SWING_VERTICAL:
-            await self._ac.set_vertical_swing(True)
+            await self._async_call(self._ac.set_vertical_swing(True))
         else:
             swing_param = ha_swing_to_fujitsu(
                 swing_mode, self._ac.get_num_vertical_positions()
             )
-            await self._ac.set_vertical_direction(swing_param)
+            await self._async_call(self._ac.set_vertical_direction(swing_param))
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set the preset mode.
@@ -351,6 +358,12 @@ class AirstageAC(AirstageAcEntity, ClimateEntity):
         HA's preset_mode. Capabilities not supported by the device are left
         untouched.
         """
+        try:
+            await self._async_set_preset_flags(preset_mode)
+        except ExceptionGroup as eg:
+            raise HomeAssistantError("; ".join(str(e) for e in eg.exceptions)) from eg
+
+    async def _async_set_preset_flags(self, preset_mode: str) -> None:
         async with asyncio.TaskGroup() as tg:
             is_power = preset_mode == PRESET_BOOST
             if self._ac.get_powerful_mode() != (is_power):

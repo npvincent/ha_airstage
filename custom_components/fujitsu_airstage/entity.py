@@ -35,6 +35,13 @@ class AirstageEntity(CoordinatorEntity):
 
         return update_handle
 
+    async def _async_call(self, coro) -> None:
+        """Await an API command, surfacing failures as Home Assistant errors."""
+        try:
+            await coro
+        except ApiError as err:
+            raise HomeAssistantError(str(err)) from err
+
 
 class AirstageAcEntity(AirstageEntity):
     """Parent class for Airstage AC Entities."""
